@@ -2,6 +2,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { obtenerHistorial } from '../services/resultadoService';
 
+import '../styles/History.css';
+
 export default function History({ onError }) {
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);

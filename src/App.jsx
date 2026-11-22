@@ -1,6 +1,8 @@
 // src/App.jsx
 import React, { useState, useEffect, useCallback } from 'react';
 import './App.css';
+import './styles/Navbar.css';
+import './styles/Footer.css';
 import { BASE_URL } from './config/api';
 import UserLogin from './components/UserLogin';
 import Menu from './components/Menu';

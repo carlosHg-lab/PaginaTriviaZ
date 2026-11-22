@@ -1,6 +1,7 @@
 // src/components/Menu.jsx
 import React, { useState } from 'react';
 import { crearPartida, unirsePartida } from '../services/partidaService';
+import '../styles/Menu.css';
 
 export default function Menu({ playerName, onSessionCreated, onError }) {
   // null = Pantalla de selección de modo | 'INDIVIDUAL' | 'MULTIJUGADOR'

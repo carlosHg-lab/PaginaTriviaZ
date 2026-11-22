@@ -1,4 +1,6 @@
 // src/components/GameBoard.jsx
+import "../styles/GameBoard.css";
+
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { escucharPartida } from '../services/eventService';
 import {

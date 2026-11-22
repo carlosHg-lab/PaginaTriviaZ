@@ -5,6 +5,7 @@ import {
   crearPregunta,
   eliminarPregunta
 } from '../services/preguntaService';
+import '../styles/Admin.css';
 
 export default function AdminPanel({
   adminKey = '',

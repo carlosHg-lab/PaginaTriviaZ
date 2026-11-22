@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { escucharPartida } from '../services/eventService';
 import { iniciarPartida, obtenerPartida } from '../services/partidaService';
 
+import '../styles/Lobby.css';
 export default function Lobby({
   partida,
   session,

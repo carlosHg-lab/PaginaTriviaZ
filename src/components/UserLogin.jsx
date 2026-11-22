@@ -1,6 +1,9 @@
 // src/components/UserLogin.jsx
 import React, { useState } from 'react';
 
+import  '../styles/Lobby.css';
+import  '../styles/Menu.css';
+
 export default function UserLogin({ initialName, onLoginSuccess }) {
   const [nameInput, setNameInput] = useState(initialName || '');
 
