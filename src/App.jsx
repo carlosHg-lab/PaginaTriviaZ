@@ -121,7 +121,7 @@ export default function App() {
       <div id="screen-fx" className="screen-fx"></div>
       <header className="navbar"> {/* Header de la pagina, contiene navbar (barra de navegador) y el logo mas el nombre de la pagina */}
         <div className="navbar__brand"> {/* Contiene el Logo y tambien el nombre de la pagina */}
-          <span className="navbar__logo" aria-hidden="true">
+          <span className="navbar__logo" aria-hidden="true">{/* Oculta un elemento puramente decorativo del árbol de accesibilidad para que el lector de pantalla lo ignore */}
             <img
               src="src/assets/lightlogo.jpeg"
               alt="Trivia Z Logo"
@@ -137,7 +137,7 @@ export default function App() {
             Trivia<span className="navbar__title--highlight">Z</span>{/* Nombre de la pagina (titulo) */}
           </h1>
         </div>
-        <nav className="navbar__nav" aria-label="Navegación de componentes">{/* Barra del navegador */}
+        <nav className="navbar__nav" aria-label="Navegación de componentes">{/* Barra del navegador, aria-label, proporciona una etiqueta descriptiva invisible para lectores de pantalla en elementos que no tienen texto claro por sí solos */}
           <ul className="navbar__list"> {/* Lista para la barra del navegador */}
             {isLoggedIn && (
               <>
@@ -210,7 +210,7 @@ export default function App() {
                 id="btn-theme-toggle"
                 className="navbar__link"
                 onClick={toggleTheme}
-                aria-label="Cambiar entre modo claro y oscuro"
+                aria-label="Cambiar entre modo claro y oscuro" /* proporciona una etiqueta descriptiva invisible para lectores de pantalla en elementos que no tienen texto claro por sí solos */
               >
                 {isDarkMode ? '☀️ Modo Claro' : '🌙 Modo Oscuro'}
               </button>
@@ -222,7 +222,7 @@ export default function App() {
         <aside
           className={`alert alert--error ${apiError ? '' : 'alert--hidden'}`}
           role="alert"
-          aria-live="assertive"
+          aria-live="assertive" /* Indica que si el contenido de este elemento cambia , el lector de pantalla debe interrumpir lo que esté leyendo y anunciarlo de inmediato */
           id="api-alert"
         > {/* Aside si existe algun error en la API  */}
           <strong className="alert__status">
@@ -232,7 +232,7 @@ export default function App() {
           <button
             type="button"
             className="alert__close"
-            aria-label="Cerrar alerta"
+            aria-label="Cerrar alerta" /* Proporciona una etiqueta descriptiva invisible para lectores de pantalla */
             onClick={clearError}
           >
             &times;

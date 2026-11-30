@@ -77,7 +77,7 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
   // PASO 1: Elegir Modo (sin mostrar configuraciones todavía)
   if (!selectedMode) {
     return (
-      <section id="view-menu" className="menu" aria-labelledby="menu-heading">
+      <section id="view-menu" className="menu" aria-labelledby="menu-heading">{/* Conecta un contenedor (<section>) con el id de su encabezado visible (<h2>) para que los lectores de pantalla sepan cómo nombrar esa sección. */}
         <header className="menu__header">
           <h2 id="menu-heading" className="menu__title">Selecciona el Modo de Juego</h2>
           <p className="menu__subtitle">
@@ -107,7 +107,7 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
 
           <article className="menu__card menu__card--join" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div>
-              <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.75rem' }} aria-hidden="true">
+              <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.75rem' }} aria-hidden="true"> {/* Oculta un elemento puramente decorativo del árbol de accesibilidad */}
                 ⚔️
               </span>
               <h3 className="menu__card-title">Modo Multijugador</h3>
@@ -131,7 +131,7 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
   // PASO 2A: Configuración exclusiva de Modo Individual
   if (selectedMode === 'INDIVIDUAL') {
     return (
-      <section id="view-menu" className="menu" aria-labelledby="menu-heading">
+      <section id="view-menu" className="menu" aria-labelledby="menu-heading"> {/* Conecta un contenedor (<section>) con el id de su encabezado visible (<h2>) para que los lectores de pantalla sepan cómo nombrar esa sección */}
         <header className="menu__header">
           <h2 id="menu-heading" className="menu__title">Partida Individual</h2>
           <p className="menu__subtitle">
@@ -142,7 +142,7 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
         <article className="menu__card menu__card--create" style={{ maxWidth: '500px', margin: '0 auto' }}>
           <form className="menu__form" id="form-create-individual" onSubmit={handleCreateIndividual}>
             <div className="menu__field">
-              <label htmlFor="match-questions" className="menu__label">
+              <label htmlFor="match-questions" className="menu__label"> {/* vincula un <label> con su <input> o <select> para mejorar la accesibilidad y permitir hacer clic en el texto para enfocar el campo. */}
                 Total de Preguntas (1 - 50)
               </label>
               <input
@@ -183,7 +183,7 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
 
   // PASO 2B: Configuración exclusiva de Modo Multijugador (Crear Sala o Unirse)
   return (
-    <section id="view-menu" className="menu" aria-labelledby="menu-heading">
+    <section id="view-menu" className="menu" aria-labelledby="menu-heading"> {/* Conecta un contenedor (<section>) con el id de su encabezado visible (<h2>) para que los lectores de pantalla sepan cómo nombrar esa sección */}
       <header className="menu__header">
         <h2 id="menu-heading" className="menu__title">Salas Multijugador</h2>
         <p className="menu__subtitle">
@@ -207,7 +207,7 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
 
           <form className="menu__form" id="form-create-match" onSubmit={handleCreateMultiplayer}>
             <div className="menu__field">
-              <label htmlFor="match-modality" className="menu__label">Modalidad de Juego</label>
+              <label htmlFor="match-modality" className="menu__label">Modalidad de Juego</label>{/* vincula un <label> con su <input> o <select> para mejorar la accesibilidad y permitir hacer clic en el texto para enfocar el campo. */}
               <select
                 id="match-modality"
                 name="modalidad"
@@ -221,7 +221,7 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
             </div>
 
             <div className="menu__field">
-              <label htmlFor="match-questions" className="menu__label">
+              <label htmlFor="match-questions" className="menu__label">{/* vincula un <label> con su <input> o <select> para mejorar la accesibilidad y permitir hacer clic en el texto para enfocar el campo. */}
                 Total de Preguntas (1 - 50)
               </label>
               <input
