@@ -1,5 +1,5 @@
 // src/App.jsx
-import React, { useState, useEffect, useCallback, useRef } from 'react'; // [FIX 2] + useRef
+import { useState, useEffect, useCallback, useRef } from 'react'; // [FIX 2] + useRef
 import './App.css';
 import './styles/Navbar.css';
 import './styles/Footer.css';
@@ -9,6 +9,7 @@ import Menu from './components/Menu';
 import Lobby from './components/Lobby';
 import GameBoard from './components/GameBoard';
 import Results from './components/Results';
+import Practice from './components/Practice';
 import History from './components/History';
 import AdminPanel from './components/AdminPanel';
 import { obtenerPartida } from './services/partidaService'; // [FIX 2]
@@ -118,29 +119,29 @@ export default function App() {
   return (
     <div className="app">
       <div id="screen-fx" className="screen-fx"></div>
-      <header className="navbar">
-        <div className="navbar__brand">
+      <header className="navbar"> {/* Header de la pagina, contiene navbar (barra de navegador) y el logo mas el nombre de la pagina */}
+        <div className="navbar__brand"> {/* Contiene el Logo y tambien el nombre de la pagina */}
           <span className="navbar__logo" aria-hidden="true">
             <img
               src="src/assets/lightlogo.jpeg"
               alt="Trivia Z Logo"
               className="navbar__logo-img logo-variant--light"
-            />
+            />{/* Imagen del logo modo claro */}
             <img
               src="src/assets/nightlogo.jpeg"
               alt="Trivia Z Logo"
               className="navbar__logo-img logo-variant--dark"
-            />
+            />{/* Imagen del logo modo oscuro */}
           </span>
           <h1 className="navbar__title">
-            Trivia<span className="navbar__title--highlight">Z</span>
+            Trivia<span className="navbar__title--highlight">Z</span>{/* Nombre de la pagina (titulo) */}
           </h1>
         </div>
-        <nav className="navbar__nav" aria-label="Navegación de componentes">
-          <ul className="navbar__list">
+        <nav className="navbar__nav" aria-label="Navegación de componentes">{/* Barra del navegador */}
+          <ul className="navbar__list"> {/* Lista para la barra del navegador */}
             {isLoggedIn && (
               <>
-                <li className="navbar__item">
+                <li className="navbar__item"> {/* Nombre del jugador */}
                   {/* Etiqueta fija del jugador: no regresa al login */}
                   <span
                     className="navbar__link navbar__link--active"
@@ -150,7 +151,7 @@ export default function App() {
                     👤 {playerName}
                   </span>
                 </li>
-                <li className="navbar__item">
+                <li className="navbar__item"> {/* Modalidades de jugo: Individual, Multijugador */}
                   <button
                     type="button"
                     className={`navbar__link ${
@@ -163,7 +164,19 @@ export default function App() {
                     Jugar / Salas
                   </button>
                 </li>
-                <li className="navbar__item">
+                <li className="navbar__item">{/* Modo de practica */}
+                  <button
+                    type="button"
+                    className={`navbar__link ${currentView === 'practice' ? 'navbar__link--active' : ''}`}
+                    onClick={() => {
+                      clearError();
+                      setCurrentView('practice');
+                    }}
+                  >
+                    Práctica Libre
+                  </button>
+                </li>
+                <li className="navbar__item"> {/* Historial de partidas */}
                   <button
                     type="button"
                     className={`navbar__link ${currentView === 'history' ? 'navbar__link--active' : ''}`}
@@ -175,7 +188,7 @@ export default function App() {
                     Historial Global
                   </button>
                 </li>
-                <li className="navbar__item">
+                <li className="navbar__item"> {/* Panel de administrador (para crear preguntas) */}
                   <button
                     type="button"
                     className={`navbar__link navbar__link--admin ${
@@ -191,7 +204,7 @@ export default function App() {
                 </li>
               </>
             )}
-            <li className="navbar__item">
+            <li className="navbar__item"> {/* Boton para cambiar entre modo oscuro a modo claro */}
               <button
                 type="button"
                 id="btn-theme-toggle"
@@ -205,15 +218,15 @@ export default function App() {
           </ul>
         </nav>
       </header>
-      <main className="app__main">
+      <main className="app__main"> {/* Renderizado del main en la pagina principal */}
         <aside
           className={`alert alert--error ${apiError ? '' : 'alert--hidden'}`}
           role="alert"
           aria-live="assertive"
           id="api-alert"
-        >
+        > {/* Aside si existe algun error en la API  */}
           <strong className="alert__status">
-            Error <span className="alert__code">{apiError?.code}</span>:
+            Error <span className="alert__code">{apiError?.code}</span>: {/* Codigo de error si hay una falla en la API */}
           </strong>
           <p className="alert__message">{apiError?.message}</p>
           <button
@@ -225,13 +238,16 @@ export default function App() {
             &times;
           </button>
         </aside>
+        {/* CONTROLADOR PARA EL RENDERIZADO DE LA PAGINA */}
         {!isLoggedIn ? (
           <UserLogin
             initialName={playerName}
             onLoginSuccess={handleLoginSuccess}
           />
-        ) : (
+        ) /* Si el usuario no ingreso aun el nombre, muestra el componente UserLogin */ : (
           <>
+            {/* Primera pagina que se muestra despues de ingresar el nombre */}
+            {/* Muestra el componente menu de la pagina */}
             {currentView === 'menu' && (
               <Menu
                 playerName={playerName}
@@ -239,6 +255,7 @@ export default function App() {
                 onError={showError}
               />
             )}
+            {/* Muestra el componente Lobby al seleccionar un modo de juego */}
             {currentView === 'lobby' && partida && session && (
               <Lobby
                 partida={partida}
@@ -249,6 +266,7 @@ export default function App() {
                 onError={showError}
               />
             )}
+            {/* Muestra el componente GameBoard al inciar */}
             {currentView === 'gameboard' && partida && session && (
               <GameBoard
                 partida={partida}
@@ -259,6 +277,7 @@ export default function App() {
                 uiCache={gameUiCacheRef} // [FIX 2] nueva prop
               />
             )}
+            {/* Muestra el componente Results una vez la partida terminada */}
             {currentView === 'results' && partida && (
               <Results
                 partida={partida}
@@ -266,7 +285,11 @@ export default function App() {
                 onError={showError}
               />
             )}
+            {/* Muestra el componente practice / TO DO */}
+            {currentView === 'practice' && <Practice onError={showError} />}
+            {/* Muestra el componente historial / TO DO */}
             {currentView === 'history' && <History onError={showError} />}
+            {/* Muestra el componente admin en panel admin */}
             {currentView === 'admin' && (
               <AdminPanel
                 adminKey={adminKey}
@@ -281,7 +304,7 @@ export default function App() {
           </>
         )}
       </main>
-      <footer className="footer">
+      <footer className="footer"> {/* Footer de la pagina */}
         <p className="footer__text">
           Trivia Z &bull; Conectado a <code className="footer__code">{BASE_URL}</code>
         </p>

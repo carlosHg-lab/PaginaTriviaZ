@@ -14,12 +14,14 @@ export default function UserLogin({ initialName, onLoginSuccess }) {
   };
 
   return (
+    /* Contenedor principal section para el componente UserLogin */
     <section
       id="view-login"
       className="lobby"
       style={{ maxWidth: '460px', marginTop: '2rem' }}
       aria-labelledby="login-heading"
     >
+      {/* header del componente UserLogin */}
       <header className="lobby__header">
         <span style={{ fontSize: '2.75rem', display: 'block', marginBottom: '0.5rem' }} aria-hidden="true">
           🎯
@@ -31,7 +33,7 @@ export default function UserLogin({ initialName, onLoginSuccess }) {
           Elige tu apodo de jugador para entrar al juego.
         </p>
       </header>
-
+      {/* Formulario con solo un input text para el nombre del usuario */}
       <form className="menu__form" id="form-user-login" onSubmit={handleSubmit}>
         <div className="menu__field">
           <label htmlFor="player-username" className="menu__label">
@@ -50,7 +52,7 @@ export default function UserLogin({ initialName, onLoginSuccess }) {
             autoFocus
           />
         </div>
-
+        {/* Boton de envio del formulario  */}
         <button type="submit" className="menu__button menu__button--primary">
           Entrar &rarr;
         </button>
