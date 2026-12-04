@@ -1,7 +1,14 @@
 // src/components/Lobby.jsx
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { escucharPartida } from '../services/eventService';
-import { iniciarPartida, obtenerPartida } from '../services/partidaService';
+import {
+  iniciarPartida,
+  obtenerPartida,
+  salirPartida,
+  expulsarJugador
+} from '../services/partidaService';
+import { jugadorSigueEnPartida } from '../services/partidaUtils';
+import ConfirmDialog from './ConfirmDialog';
 
 import '../styles/Lobby.css';
 export default function Lobby({
@@ -10,25 +17,46 @@ export default function Lobby({
   onUpdatePartida,
   onStartMatch,
   onLeaveLobby,
+  onKicked,
   onError
 }) {
   const [starting, setStarting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  // Id del jugador que se está expulsando (para deshabilitar botones) y jugador pendiente de confirmar
+  const [kickingId, setKickingId] = useState(null);
+  const [pendingKick, setPendingKick] = useState(null);
 
   // Refs estables para evitar reconexiones innecesarias de SSE
   const onUpdatePartidaRef = useRef(onUpdatePartida);
   const onStartMatchRef = useRef(onStartMatch);
   const onErrorRef = useRef(onError);
+  const onKickedRef = useRef(onKicked);
   useEffect(() => {
     onUpdatePartidaRef.current = onUpdatePartida;
     onStartMatchRef.current = onStartMatch;
     onErrorRef.current = onError;
-  }, [onUpdatePartida, onStartMatch, onError]);
+    onKickedRef.current = onKicked;
+  }, [onUpdatePartida, onStartMatch, onError, onKicked]);
+
+  // Datos estables de la sesión y bandera para ignorar eventos mientras el jugador sale por su cuenta
+  const jugadorIdRef = useRef(session?.jugadorId);
+  const isLeavingRef = useRef(false);
 
   const lastVersionRef = useRef(partida?.version ?? -1);
 
   const applyLobbyState = useCallback((nuevoEstado) => {
     if (!nuevoEstado) return;
+
+    // Si el jugador está saliendo por su cuenta, se ignoran los eventos que llegan en ese instante
+    if (isLeavingRef.current) return;
+
+    // Si el anfitrión nos expulsó, ya no aparecemos en la lista de jugadores
+    if (!jugadorSigueEnPartida(nuevoEstado, jugadorIdRef.current)) {
+      if (onKickedRef.current) onKickedRef.current();
+      return;
+    }
+
     lastVersionRef.current = nuevoEstado.version ?? lastVersionRef.current;
 
     if (onUpdatePartidaRef.current) {
@@ -105,6 +133,45 @@ export default function Lobby({
     }
   };
 
+  // Salir de la sala: se avisa al servidor y luego se limpia el estado local
+  const handleLeaveClick = async () => {
+    if (isLeaving) return;
+    isLeavingRef.current = true;
+    setIsLeaving(true);
+    try {
+      await salirPartida(partida.id, session.token);
+    } catch {
+      // Si el servidor ya no nos reconoce (sala cerrada o expulsión), igual se sale localmente
+    }
+    if (onLeaveLobby) onLeaveLobby();
+  };
+
+  // Expulsar: primero se pide confirmación, luego se llama al servidor
+  const handleKickClick = (jugador) => {
+    if (kickingId !== null) return;
+    setPendingKick(jugador);
+  };
+
+  const handleCancelKick = () => {
+    if (kickingId === null) setPendingKick(null);
+  };
+
+  const handleConfirmKick = async () => {
+    if (!pendingKick || kickingId !== null) return;
+    const objetivo = pendingKick;
+    setKickingId(objetivo.id);
+    try {
+      await expulsarJugador(partida.id, objetivo.id, session.token);
+      const estadoActualizado = await obtenerPartida(partida.id);
+      applyLobbyState(estadoActualizado);
+    } catch (error) {
+      if (onErrorRef.current) onErrorRef.current(error);
+    } finally {
+      setKickingId(null);
+      setPendingKick(null);
+    }
+  };
+
   return (
     <section id="view-lobby" className="lobby" aria-labelledby="lobby-heading">
       <header className="lobby__header">
@@ -173,6 +240,18 @@ export default function Lobby({
                 <span className="lobby__player-badge">
                   {esAnfitrion ? '👑 Anfitrión' : 'Listo'}
                 </span>
+                {isHost && !esAnfitrion && !esYo && (
+                  <button
+                    type="button"
+                    className="lobby__button--kick"
+                    onClick={() => handleKickClick(jugador)}
+                    disabled={kickingId !== null || isLeaving}
+                    title={`Expulsar a ${jugador.nombre}`}
+                    aria-label={`Expulsar a ${jugador.nombre}`}
+                  >
+                    ✕
+                  </button>
+                )}
               </li>
             );
           })}
@@ -209,12 +288,23 @@ export default function Lobby({
             type="button"
             id="btn-leave-lobby"
             className="lobby__button--leave"
-            onClick={onLeaveLobby}
+            onClick={handleLeaveClick}
+            disabled={isLeaving}
           >
-            Salir de la Sala
+            {isLeaving ? 'Saliendo...' : 'Salir de la Sala'}
           </button>
         </div>
       </footer>
+
+      <ConfirmDialog
+        open={pendingKick !== null}
+        title="Expulsar jugador"
+        message={`¿Seguro que quieres expulsar a ${pendingKick?.nombre ?? 'este jugador'} de la sala?`}
+        confirmLabel="Expulsar"
+        loading={kickingId !== null}
+        onConfirm={handleConfirmKick}
+        onCancel={handleCancelKick}
+      />
     </section>
   );
 }

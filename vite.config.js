@@ -9,13 +9,21 @@ export default defineConfig({
     proxy: {
       '/api': {
         // Si pruebas en local sin túnel, cambia esto a 'http://localhost:8080'
-        target: 'https://sandbar-finer-litter.ngrok-free.dev',
-        changeOrigin: true,
+/*         target: 'https://sandbar-finer-litter.ngrok-free.dev',
+ */     /* changeOrigin: true,
         secure: false,
         headers: {
           'bypass-tunnel-reminder': 'true'
-        }
+        }  */
+        target: 'https://thaw-retool-anywhere.ngrok-free.dev',
+        changeOrigin: true,
+        secure: false,
+        headers: {
+        'bypass-tunnel-reminder': 'true',
+        'ngrok-skip-browser-warning': 'true',
+      }
       }
     }
+    
   }
 });

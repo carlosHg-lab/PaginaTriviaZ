@@ -9,10 +9,10 @@ import Menu from './components/Menu';
 import Lobby from './components/Lobby';
 import GameBoard from './components/GameBoard';
 import Results from './components/Results';
-import Practice from './components/Practice';
 import History from './components/History';
 import AdminPanel from './components/AdminPanel';
 import { obtenerPartida } from './services/partidaService'; // [FIX 2]
+import { jugadorSigueEnPartida } from './services/partidaUtils';
 export default function App() {
   const [playerName, setPlayerName] = useState(
     () => localStorage.getItem('trivia-player-name') || ''
@@ -55,6 +55,11 @@ export default function App() {
       message
     });
   }, []);
+  // Aviso informativo (no es un error): reutiliza el mismo bloque de alerta con variante 'info'
+  const showNotice = useCallback((message) => {
+    setApiError({ code: null, message, variant: 'info' });
+  }, []);
+
   const clearError = useCallback(() => setApiError(null), []);
   useEffect(() => {
     if (currentView !== 'gameboard') {
@@ -94,6 +99,13 @@ export default function App() {
     gameUiCacheRef.current = {}; // [FIX 2] limpiar el estado visual guardado al terminar/salir
     setCurrentView('menu');
   };
+
+  // El anfitrión expulsó al jugador: se limpia la partida y se muestra un aviso
+  // (el aviso va después del reset porque handleResetMatch llama a clearError)
+  const handleKicked = () => {
+    handleResetMatch();
+    showNotice('El anfitrión te expulsó de la partida.');
+  };
   // [FIX 2] Ahora es async: antes de decidir a qué vista ir, consulta el estado real de la partida
   // (mientras estabas en Historial/Admin no había SSE ni polling y `partida` pudo quedar vieja)
   const handleGoToSalas = async () => {
@@ -108,6 +120,11 @@ export default function App() {
         }
       } catch {
         // Si la consulta falla, se usa el último estado local como antes
+      }
+      // Si mientras estabas en Historial/Admin te expulsaron, ya no formas parte de la partida
+      if (!jugadorSigueEnPartida(estadoActual, session.jugadorId)) {
+        handleKicked();
+        return;
       }
       if (estadoActual.estado === 'FINALIZADA') setCurrentView('results');
       else if (estadoActual.estado === 'EN_CURSO') setCurrentView('gameboard');
@@ -164,18 +181,6 @@ export default function App() {
                     Jugar / Salas
                   </button>
                 </li>
-                <li className="navbar__item">{/* Modo de practica */}
-                  <button
-                    type="button"
-                    className={`navbar__link ${currentView === 'practice' ? 'navbar__link--active' : ''}`}
-                    onClick={() => {
-                      clearError();
-                      setCurrentView('practice');
-                    }}
-                  >
-                    Práctica Libre
-                  </button>
-                </li>
                 <li className="navbar__item"> {/* Historial de partidas */}
                   <button
                     type="button"
@@ -220,13 +225,19 @@ export default function App() {
       </header>
       <main className="app__main"> {/* Renderizado del main en la pagina principal */}
         <aside
-          className={`alert alert--error ${apiError ? '' : 'alert--hidden'}`}
+          className={`alert ${apiError?.variant === 'info' ? 'alert--info' : 'alert--error'} ${apiError ? '' : 'alert--hidden'}`}
           role="alert"
           aria-live="assertive" /* Indica que si el contenido de este elemento cambia , el lector de pantalla debe interrumpir lo que esté leyendo y anunciarlo de inmediato */
           id="api-alert"
         > {/* Aside si existe algun error en la API  */}
           <strong className="alert__status">
-            Error <span className="alert__code">{apiError?.code}</span>: {/* Codigo de error si hay una falla en la API */}
+            {apiError?.variant === 'info' ? (
+              'Aviso:'
+            ) : (
+              <>
+                Error <span className="alert__code">{apiError?.code}</span>: {/* Codigo de error si hay una falla en la API */}
+              </>
+            )}
           </strong>
           <p className="alert__message">{apiError?.message}</p>
           <button
@@ -263,6 +274,7 @@ export default function App() {
                 onUpdatePartida={setPartida}
                 onStartMatch={() => setCurrentView('gameboard')}
                 onLeaveLobby={handleResetMatch}
+                onKicked={handleKicked}
                 onError={showError}
               />
             )}
@@ -274,6 +286,8 @@ export default function App() {
                 onUpdatePartida={setPartida}
                 onFinishMatch={() => setCurrentView('results')}
                 onError={showError}
+                onKicked={handleKicked}
+                onLeaveMatch={handleResetMatch}
                 uiCache={gameUiCacheRef} // [FIX 2] nueva prop
               />
             )}
@@ -281,12 +295,11 @@ export default function App() {
             {currentView === 'results' && partida && (
               <Results
                 partida={partida}
+                session={session}
                 onBackToMenu={handleResetMatch}
                 onError={showError}
               />
             )}
-            {/* Muestra el componente practice / TO DO */}
-            {currentView === 'practice' && <Practice onError={showError} />}
             {/* Muestra el componente historial / TO DO */}
             {currentView === 'history' && <History onError={showError} />}
             {/* Muestra el componente admin en panel admin */}

@@ -1,4 +1,3 @@
-
 import { apiRequest } from "../config/api";
 
 const RUTA = "/api/partidas";
@@ -50,3 +49,24 @@ export const siguientePregunta = (id, jugadorToken) =>
 // Obtener resultados de la partida
 export const obtenerResultadosPartida = (id) =>
     apiRequest(`${RUTA}/${encodeURIComponent(id)}/resultados`);
+
+// Salir de una partida (el jugador abandona por su cuenta)
+export const salirPartida = (id, jugadorToken) =>
+    apiRequest(`${RUTA}/${encodeURIComponent(id)}/salir`, {
+        method: "POST",
+        jugadorToken
+    });
+
+// Saltar el turno actual (solo anfitrión, modalidad POR_TURNOS)
+export const saltarTurno = (id, jugadorToken) =>
+    apiRequest(`${RUTA}/${encodeURIComponent(id)}/saltar-turno`, {
+        method: "POST",
+        jugadorToken
+    });
+
+// Expulsar a otro jugador (solo anfitrión, multijugador)
+export const expulsarJugador = (id, jugadorId, jugadorToken) =>
+    apiRequest(`${RUTA}/${encodeURIComponent(id)}/expulsar/${encodeURIComponent(jugadorId)}`, {
+        method: "POST",
+        jugadorToken
+    });

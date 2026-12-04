@@ -128,6 +128,9 @@ export default function Results({ partida, session, onBackToMenu, onError }) {
                     <td className="results__td">{getMedal(index)}</td>
                     <td className="results__td">
                       {jugador.nombre} {esYo ? '(Tú)' : ''}
+                      {jugador.activo === false && (
+                        <span className="results__left-tag">Abandonó</span>
+                      )}
                     </td>
                     <td className="results__td">
                       <strong>{jugador.puntos ?? 0} pts</strong>

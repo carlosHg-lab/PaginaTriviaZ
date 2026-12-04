@@ -53,9 +53,9 @@ export default function History({ onError }) {
 
       <div className="history__list" id="history-matches-list">
         {loading && matches.length === 0 ? (
-          <p className="practice__subtitle">Cargando historial de partidas...</p>
+          <p className="history__empty">Cargando historial de partidas...</p>
         ) : matches.length === 0 ? (
-          <p className="practice__subtitle">
+          <p className="history__empty">
             Aún no hay partidas finalizadas registradas.
           </p>
         ) : (

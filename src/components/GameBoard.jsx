@@ -6,8 +6,13 @@ import {
   obtenerPartida,
   obtenerPreguntaActual,
   responderPregunta,
-  siguientePregunta
+  siguientePregunta,
+  salirPartida,
+  saltarTurno,
+  expulsarJugador
 } from '../services/partidaService';
+import { jugadorSigueEnPartida } from '../services/partidaUtils';
+import ConfirmDialog from './ConfirmDialog';
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 export default function GameBoard({
   partida,
@@ -15,6 +20,8 @@ export default function GameBoard({
   onUpdatePartida,
   onFinishMatch,
   onError,
+  onKicked,
+  onLeaveMatch,
   uiCache // [FIX 2] nueva prop: ref guardado en App para conservar el estado visual
 }) {
   // [FIX 2] Recupera lo que el jugador ya había hecho en esta pregunta si GameBoard se desmontó
@@ -32,6 +39,11 @@ export default function GameBoard({
   const [answeredInCurrentQ, setAnsweredInCurrentQ] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [advancing, setAdvancing] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const [isSkipping, setIsSkipping] = useState(false);
+  // Jugador que se está expulsando (deshabilita botones) y acción pendiente de confirmar: { tipo: 'leave' | 'kick', jugador }
+  const [kickingId, setKickingId] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
   const [cardAnimClass, setCardAnimClass] = useState('gameboard__card-flipper--enter');
   const [deckHistory, setDeckHistory] = useState(cachedUi?.deckHistory ?? {}); // [FIX 2]
   const [secondsLeft, setSecondsLeft] = useState(
@@ -41,11 +53,20 @@ export default function GameBoard({
   const onUpdatePartidaRef = useRef(onUpdatePartida);
   const onFinishMatchRef = useRef(onFinishMatch);
   const onErrorRef = useRef(onError);
+  const onKickedRef = useRef(onKicked);
+  const onLeaveMatchRef = useRef(onLeaveMatch);
   useEffect(() => {
     onUpdatePartidaRef.current = onUpdatePartida;
     onFinishMatchRef.current = onFinishMatch;
     onErrorRef.current = onError;
-  }, [onUpdatePartida, onFinishMatch, onError]);
+    onKickedRef.current = onKicked;
+    onLeaveMatchRef.current = onLeaveMatch;
+  }, [onUpdatePartida, onFinishMatch, onError, onKicked, onLeaveMatch]);
+
+  // Datos estables de la sesión y bandera para ignorar eventos mientras el jugador sale por su cuenta
+  const jugadorIdRef = useRef(session?.jugadorId);
+  const isLeavingRef = useRef(false);
+  
   const lastQuestionNumRef = useRef(null);
   // [FIX 6] Valor de respaldo para reiniciar el contador (en ref para no recrear fetchCurrentQuestion)
   const segundosPorPreguntaRef = useRef(partida?.segundosPorPregunta ?? 20);
@@ -107,6 +128,16 @@ export default function GameBoard({
   const applyPartidaState = useCallback(
     (nuevoEstado) => {
       if (!nuevoEstado) return;
+
+      // Si el jugador está saliendo por su cuenta, se ignoran los eventos que llegan en ese instante
+      if (isLeavingRef.current) return;
+
+      // Si el anfitrión nos expulsó, aparecemos como inactivos (o ya no aparecemos) en la lista de jugadores
+      if (!jugadorSigueEnPartida(nuevoEstado, jugadorIdRef.current)) {
+        if (onKickedRef.current) onKickedRef.current();
+        return;
+      }
+
       lastVersionRef.current = nuevoEstado.version ?? lastVersionRef.current;
       if (onUpdatePartidaRef.current) onUpdatePartidaRef.current(nuevoEstado);
       if (typeof nuevoEstado.segundosRestantes === 'number') {
@@ -265,6 +296,71 @@ export default function GameBoard({
       setAdvancing(false);
     }
   };
+
+  // Saltar turno (solo anfitrión en POR_TURNOS): cierra la pregunta actual sin respuesta
+  const handleSkipTurn = async () => {
+    if (isSkipping) return;
+    setIsSkipping(true);
+    try {
+      await saltarTurno(partida.id, session.token);
+      const estadoActualizado = await obtenerPartida(partida.id);
+      applyPartidaState(estadoActualizado);
+    } catch (error) {
+      if (onErrorRef.current) onErrorRef.current(error);
+    } finally {
+      setIsSkipping(false);
+    }
+  };
+
+  // Salir y expulsar piden confirmación antes de llamar al servidor
+  const handleLeaveClick = () => {
+    if (isLeaving) return;
+    setPendingAction({ tipo: 'leave' });
+  };
+
+  const handleKickClick = (jugador) => {
+    if (kickingId !== null) return;
+    setPendingAction({ tipo: 'kick', jugador });
+  };
+
+  const handleCancelAction = () => {
+    if (!isLeaving && kickingId === null) setPendingAction(null);
+  };
+
+  const handleConfirmLeave = async () => {
+    if (isLeaving) return;
+    isLeavingRef.current = true;
+    setIsLeaving(true);
+    try {
+      await salirPartida(partida.id, session.token);
+    } catch {
+      // Si el servidor ya no nos reconoce (partida cerrada o expulsión), igual se sale localmente
+    }
+    const screenFx = document.getElementById('screen-fx');
+    if (screenFx) screenFx.classList.remove('screen-fx-urgent');
+    if (onLeaveMatchRef.current) onLeaveMatchRef.current();
+  };
+
+  const handleConfirmKick = async () => {
+    const objetivo = pendingAction?.jugador;
+    if (!objetivo || kickingId !== null) return;
+    setKickingId(objetivo.id);
+    try {
+      await expulsarJugador(partida.id, objetivo.id, session.token);
+      const estadoActualizado = await obtenerPartida(partida.id);
+      applyPartidaState(estadoActualizado);
+    } catch (error) {
+      if (onErrorRef.current) onErrorRef.current(error);
+    } finally {
+      setKickingId(null);
+      setPendingAction(null);
+    }
+  };
+
+  const handleConfirmAction = () => {
+    if (pendingAction?.tipo === 'leave') handleConfirmLeave();
+    else handleConfirmKick();
+  };
   const optionsList = questionData?.options || questionData?.opciones || [];
   const questionText =
     questionData?.question || questionData?.texto || 'Cargando pregunta...';
@@ -274,11 +370,33 @@ export default function GameBoard({
   const timePercentage = isIndividual
     ? 100
     : Math.max(0, Math.min(100, (secondsLeft / maxSeconds) * 100));
+  // El anfitrión en POR_TURNOS siempre ve los botones "Saltar turno" y "Siguiente Pregunta"
+  const showTurnHostControls = !isIndividual && isTurnBased && isHost;
   const showFeedbackPanel =
-    answerResult !== null || isQuestionClosed || (isTurnBased && !isMyTurn);
+    answerResult !== null ||
+    isQuestionClosed ||
+    (isTurnBased && !isMyTurn) ||
+    showTurnHostControls;
   const canAdvanceManually =
     (isIndividual && (answerResult !== null || isQuestionClosed)) ||
     (!isIndividual && isHost && isQuestionClosed);
+
+  // Solo el anfitrión puede saltar el turno, en POR_TURNOS y mientras la pregunta sigue abierta
+  const canSkipTurn = !isIndividual && isTurnBased && isHost && !isQuestionClosed;
+
+  // Textos del diálogo de confirmación (salir o expulsar)
+  const isKickDialog = pendingAction?.tipo === 'kick';
+  const dialogTitle = isKickDialog ? 'Expulsar jugador' : 'Salir de la partida';
+  let dialogMessage;
+  if (isKickDialog) {
+    dialogMessage = `¿Seguro que quieres expulsar a ${pendingAction?.jugador?.nombre ?? 'este jugador'} de la partida?`;
+  } else if (isIndividual) {
+    dialogMessage = 'Si sales, la partida individual se eliminará y no se guardarán tus resultados.';
+  } else {
+    dialogMessage = `Si sales no podrás volver a entrar. Tus puntos quedarán en la clasificación final.${
+      isHost ? ' El rol de anfitrión pasará a otro jugador.' : ''
+    }`;
+  }
   return (
     <section
       id="view-gameboard"
@@ -440,6 +558,10 @@ export default function GameBoard({
                           </>
                         )}
                     </p>
+                  ) : isMyTurn ? (
+                    <p className="gameboard__feedback-text">
+                      Es tu turno, responde la pregunta.
+                    </p>
                   ) : (
                     <p className="gameboard__feedback-text">
                       Es el turno de{' '}
@@ -455,7 +577,34 @@ export default function GameBoard({
                       : 'Esperando a los demás jugadores...'}
                   </p>
                 </div>
-                {canAdvanceManually && (
+                {showTurnHostControls && (
+                  <div className="gameboard__feedback-actions">
+                    <button
+                      type="button"
+                      id="btn-skip-turn"
+                      className="gameboard__button gameboard__button--skip"
+                      onClick={handleSkipTurn}
+                      disabled={isSkipping || isLeaving || !canSkipTurn}
+                      title="Cerrar la pregunta sin respuesta y pasar al siguiente turno"
+                    >
+                      {isSkipping ? 'Saltando...' : 'Saltar turno ⏭'}
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-next-question"
+                      className="gameboard__button gameboard__button--next"
+                      onClick={handleNextQuestion}
+                      disabled={advancing || !canAdvanceManually}
+                    >
+                      {advancing
+                        ? 'Cargando...'
+                        : displayNumber >= totalQuestions
+                        ? 'Ver Resultados Finales →'
+                        : 'Siguiente Pregunta →'}
+                    </button>
+                  </div>
+                )}
+                {!showTurnHostControls && canAdvanceManually && (
                   <button
                     type="button"
                     id="btn-next-question"
@@ -479,31 +628,67 @@ export default function GameBoard({
           <ul className="gameboard__scoreboard" id="game-live-scoreboard">
             {(partida.jugadores || []).map((jugador) => {
               const yaRespondio = answeredInCurrentQ.includes(jugador.id);
+              // Un jugador que salió o fue expulsado queda inactivo pero conserva sus puntos
+              const haSalido = jugador.activo === false;
+              const canKick =
+                !isIndividual && isHost && !haSalido && jugador.id !== session.jugadorId;
               return (
                 <li
                   key={jugador.id}
                   className={`gameboard__score-item ${
                     yaRespondio ? 'gameboard__score-item--answered' : ''
-                  }`}
+                  } ${haSalido ? 'gameboard__score-item--left' : ''}`}
                 >
                   <span className="gameboard__score-name">
                     {jugador.nombre} {jugador.id === session.jugadorId ? '(Tú)' : ''}
+                    {haSalido ? ' (Salió)' : ''}
                   </span>
                   <span
                     className="gameboard__score-status"
-                    title={yaRespondio ? 'Ya respondió' : 'Pensando...'}
+                    title={haSalido ? 'Salió de la partida' : yaRespondio ? 'Ya respondió' : 'Pensando...'}
                   >
-                    {yaRespondio ? '✔️' : '💭'}
+                    {haSalido ? '🚪' : yaRespondio ? '✔️' : '💭'}
                   </span>
                   <strong className="gameboard__score-points">
                     {jugador.puntos ?? 0} pts
                   </strong>
+                  {canKick && (
+                    <button
+                      type="button"
+                      className="gameboard__kick-button"
+                      onClick={() => handleKickClick(jugador)}
+                      disabled={kickingId !== null || isLeaving}
+                      title={`Expulsar a ${jugador.nombre}`}
+                      aria-label={`Expulsar a ${jugador.nombre}`}
+                    >
+                      ✕
+                    </button>
+                  )}
                 </li>
               );
             })}
           </ul>
+          <button
+            type="button"
+            id="btn-leave-game"
+            className="gameboard__leave-button"
+            onClick={handleLeaveClick}
+            disabled={isLeaving}
+          >
+            {isLeaving ? 'Saliendo...' : isIndividual ? 'Abandonar partida' : 'Salir de la partida'}
+          </button>
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={pendingAction !== null}
+        title={dialogTitle}
+        message={dialogMessage}
+        confirmLabel={isKickDialog ? 'Expulsar' : 'Salir'}
+        loading={isLeaving || kickingId !== null}
+        onConfirm={handleConfirmAction}
+        onCancel={handleCancelAction}
+      />
     </section>
   );
 }
