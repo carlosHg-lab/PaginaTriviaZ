@@ -24,7 +24,7 @@
   overflow: hidden;
   margin-bottom: 1.5rem;
   border: 1px solid var(--border-color);
-  box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .gameboard__time-bar {
@@ -101,7 +101,6 @@
   perspective: 1200px;
   overflow: hidden;
 }
-
 /* ==========================================================================
    MAZO DE CARTAS SUPERIOR, SILUETAS Y TRANSICIÓN 3D DE PREGUNTAS
    ========================================================================== */
@@ -137,8 +136,8 @@
   font-weight: 800;
   color: var(--text-secondary);
   opacity: 0.55;
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), 
-              background-color 0.3s ease, 
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+              background-color 0.3s ease,
               border-color 0.3s ease,
               opacity 0.3s ease;
 }
@@ -228,7 +227,9 @@
     opacity: 1;
   }
 }
-
+/* ==========================================================================
+   PREGUNTA, OPCIONES Y RETROALIMENTACIÓN
+   ========================================================================== */
 .gameboard__question-header {
   display: flex;
   align-items: center;
@@ -347,12 +348,56 @@
   gap: 1rem;
 }
 
+.gameboard__feedback-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.gameboard__feedback-text {
+  font-size: 0.925rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 .gameboard__points-earned {
   color: var(--success-text);
   font-weight: 700;
 }
 
-/* Sidebar Marcador en Vivo */
+.gameboard__auto-advance-note {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.gameboard__feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.gameboard__feedback-actions .gameboard__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.gameboard__button--skip {
+  background-color: var(--brand-accent-soft);
+  border: 1.5px solid var(--brand-accent);
+  color: var(--brand-accent-text);
+}
+
+.gameboard__button--skip:hover:not(:disabled),
+.gameboard__button--skip:focus-visible {
+  background-color: var(--brand-accent);
+  color: var(--brand-accent-contrast);
+}
+/* ==========================================================================
+   SIDEBAR MARCADOR EN VIVO, EXPULSAR, SALIR Y RESPONSIVE
+   ========================================================================== */
 .gameboard__sidebar {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -373,6 +418,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
+  margin-bottom: 1rem;
 }
 
 .gameboard__score-item {
@@ -391,6 +437,14 @@
   border-left: 3px solid var(--success);
 }
 
+.gameboard__score-item--left {
+  opacity: 0.55;
+}
+
+.gameboard__score-item--left .gameboard__score-name {
+  text-decoration: line-through;
+}
+
 .gameboard__score-name {
   font-weight: 600;
   flex: 1;
@@ -399,9 +453,124 @@
   text-overflow: ellipsis;
 }
 
+.gameboard__score-status {
+  font-size: 0.85rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
 .gameboard__score-points {
   font-family: var(--font-mono);
   font-weight: 700;
   color: var(--brand-primary);
   font-size: 0.825rem;
+}
+
+.gameboard__kick-button {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: all var(--transition-fast);
+}
+
+.gameboard__kick-button:hover:not(:disabled),
+.gameboard__kick-button:focus-visible {
+  background-color: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.gameboard__kick-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.gameboard__leave-button {
+  width: 100%;
+  margin-top: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  font-size: 0.875rem;
+  background-color: var(--bg-surface);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+  transition: all var(--transition-fast);
+}
+
+.gameboard__leave-button:hover:not(:disabled),
+.gameboard__leave-button:focus-visible {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.gameboard__leave-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .gameboard__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .gameboard__sidebar {
+    order: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .gameboard__hud {
+    padding: 0.75rem 1rem;
+    gap: 0.65rem;
+  }
+
+  .gameboard__stage {
+    padding: 1.15rem;
+  }
+
+  .gameboard__question {
+    font-size: 1.125rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .gameboard__options {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .gameboard__feedback {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gameboard__kick-button {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .gameboard__feedback-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .gameboard__feedback-actions .gameboard__button {
+    width: 100%;
+  }
 }

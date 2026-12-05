@@ -77,7 +77,9 @@
   font-weight: 700;
   color: var(--text-primary);
 }
-
+/* ==========================================================================
+   JUGADORES EN SALA Y EXPULSIÓN
+   ========================================================================== */
 .lobby__players-section {
   padding: 1.5rem 0;
 }
@@ -127,6 +129,7 @@
 }
 
 .lobby__player-name {
+  margin-right: auto;
   font-weight: 600;
   font-size: 0.925rem;
 }
@@ -144,6 +147,38 @@
   color: var(--brand-accent-text);
 }
 
+.lobby__button--kick {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-left: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--danger);
+  font-size: 0.85rem;
+  line-height: 1;
+  transition: all var(--transition-fast);
+}
+
+.lobby__button--kick:hover:not(:disabled),
+.lobby__button--kick:focus-visible {
+  background-color: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.lobby__button--kick:disabled,
+.lobby__button--leave:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* ==========================================================================
+   PIE DE LOBBY Y RESPONSIVE
+   ========================================================================== */
 .lobby__footer {
   border-top: 1px solid var(--border-color);
   padding-top: 1.5rem;
@@ -173,4 +208,15 @@
   background-color: var(--bg-surface);
   color: var(--danger);
   border: 1px solid var(--danger-border);
+}
+
+@media (max-width: 640px) {
+  .lobby {
+    padding: 1.25rem;
+  }
+
+  .lobby__button--kick {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
 }

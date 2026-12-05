@@ -1,5 +1,5 @@
 /* ==========================================================================
-  HISTORIAL
+   9. HISTORIAL (.history)
    ========================================================================== */
 .history__header {
   margin-bottom: 1.5rem;
@@ -20,9 +20,11 @@
   font-size: 0.95rem;
 }
 
-.history__title {
-  font-size: 1.5rem;
-  font-weight: 800;
+.history__empty {
+  margin: 1rem 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
 }
 
 .history__list {
@@ -67,4 +69,3 @@
 .history__match-winner {
   font-size: 0.925rem;
 }
-

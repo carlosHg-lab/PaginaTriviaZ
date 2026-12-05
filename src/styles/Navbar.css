@@ -1,4 +1,3 @@
-
 /* ==========================================================================
    2. BARRA DE NAVEGACIÓN Y LOGOTIPO
    ========================================================================== */
@@ -106,4 +105,55 @@ body.dark-theme .logo-variant--dark {
 
 .navbar__link--admin {
   border: 1px dashed var(--border-strong);
+}
+
+@media (max-width: 1024px) {
+  .navbar {
+    padding: 0.75rem 1.25rem;
+    gap: 0.75rem;
+  }
+
+  .navbar__list {
+    gap: 0.3rem;
+  }
+
+  .navbar__link {
+    padding: 0.45rem 0.75rem;
+    font-size: 0.825rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .navbar {
+    flex-direction: column;
+    align-items: center;
+    padding: 0.75rem 0.875rem;
+    gap: 0.65rem;
+  }
+
+  .navbar__brand {
+    justify-content: center;
+  }
+
+  .navbar__nav,
+  .navbar__list {
+    width: 100%;
+  }
+
+  .navbar__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .navbar__link {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 0.5rem 0.55rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }

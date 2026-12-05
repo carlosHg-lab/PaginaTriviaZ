@@ -77,3 +77,32 @@
 .results__row--first {
   background-color: var(--brand-accent-soft);
 }
+
+.results__left-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+@media (max-width: 640px) {
+  .results {
+    padding: 1.5rem 1.1rem;
+  }
+
+  .results__title {
+    font-size: 1.4rem;
+  }
+
+  .results__th,
+  .results__td {
+    padding: 0.65rem 0.75rem;
+    font-size: 0.85rem;
+  }
+}

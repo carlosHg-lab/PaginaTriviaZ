@@ -48,7 +48,9 @@
 .menu__card--create::before {
   content: "";
   position: absolute;
-  top: 0; left: 0; right: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 4px;
   background: var(--brand-gradient);
 }
@@ -56,7 +58,9 @@
 .menu__card--join::before {
   content: "";
   position: absolute;
-  top: 0; left: 0; right: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 4px;
   background-color: var(--brand-accent);
 }
@@ -153,4 +157,58 @@
 .menu__button {
   width: 100%;
   margin-top: 0.25rem;
+}
+
+@media (max-width: 640px) {
+  .menu__header {
+    margin-bottom: 1.5rem;
+    padding: 0 0.25rem;
+  }
+
+  .menu__title {
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .menu__subtitle {
+    font-size: 0.875rem;
+  }
+
+  .menu__card {
+    padding: 1.25rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  .menu__header {
+    max-width: 720px;
+  }
+
+  .menu__title {
+    font-size: 2.35rem;
+  }
+
+  .menu__grid {
+    gap: 2.25rem;
+  }
+
+  .menu__card {
+    padding: 2.25rem;
+  }
+}
+@media (max-width: 768px) {
+  .menu__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.15rem;
+  }
+
+  .menu__card {
+    min-width: 0;
+    padding: 1.25rem;
+  }
+
+  .menu__input--code {
+    letter-spacing: 0.08em;
+    font-size: 0.9rem;
+  }
 }
