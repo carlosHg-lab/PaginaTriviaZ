@@ -13,7 +13,12 @@ import {
 } from '../services/partidaService';
 import { jugadorSigueEnPartida } from '../services/partidaUtils';
 import ConfirmDialog from './ConfirmDialog';
-const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
+import GameHud from './GameBoardParts/GameHud';
+import DeckProgress from './GameBoardParts/DeckProgress';
+import QuestionCard from './GameBoardParts/QuestionCard';
+import Scoreboard from './GameBoardParts/Scoreboard';
+
 export default function GameBoard({
   partida,
   session,
@@ -192,7 +197,6 @@ export default function GameBoard({
           applyPartidaState(estadoActual);
         }
       } catch {
-        // Ignorar fallos transitorios de red en polling de respaldo
       }
     }, 2000);
     return () => {
@@ -403,283 +407,65 @@ export default function GameBoard({
       className="gameboard"
       aria-labelledby="gameboard-question-text"
     >
-      <header className="gameboard__hud">
-        <div className="gameboard__progress">
-          <span className="gameboard__progress-label">Pregunta</span>
-          <strong className="gameboard__progress-count">
-            <span id="game-current-q">{displayNumber}</span> /{' '}
-            <span id="game-total-q">{totalQuestions}</span>
-          </strong>
-        </div>
-        <div
-          className={`gameboard__turn ${isMyTurn ? 'gameboard__turn--my-turn' : ''}`}
-          id="game-turn-indicator"
-        >
-          <span className="gameboard__turn-label">
-            {isTurnBased ? 'Turno actual:' : 'Modalidad:'}
-          </span>
-          <strong className="gameboard__turn-player" id="game-turn-player">
-            {isIndividual
-              ? 'Individual (Sin límite de tiempo)'
-              : isTurnBased
-              ? partida.turnoJugadorId === session.jugadorId
-                ? `${turnPlayerObj?.nombre || 'Tú'} (Tu turno)`
-                : turnPlayerObj?.nombre || 'Esperando...'
-              : 'Tiempo Real (Todos responden)'}
-          </strong>
-        </div>
-        <div className="gameboard__timer" id="game-timer" role="timer" aria-live="off">
-          <span className="gameboard__timer-icon" aria-hidden="true">⏱️</span>
-          <output id="game-seconds-left" className="gameboard__timer-value">
-            {isIndividual ? '∞' : secondsLeft}
-          </output>
-          {!isIndividual && <span className="gameboard__timer-unit">s</span>}
-        </div>
-      </header>
-      <div className="gameboard__time-bar-container">
-        <div
-          id="game-time-bar"
-          className="gameboard__time-bar"
-          style={{ width: `${timePercentage}%` }}
-        ></div>
-      </div>
+      <GameHud
+        displayNumber={displayNumber}
+        totalQuestions={totalQuestions}
+        isMyTurn={isMyTurn}
+        isTurnBased={isTurnBased}
+        isIndividual={isIndividual}
+        partida={partida}
+        session={session}
+        turnPlayerObj={turnPlayerObj}
+        secondsLeft={secondsLeft}
+        timePercentage={timePercentage}
+      />
       <div className="gameboard__layout">
         <article className="gameboard__stage">
-          <div className="gameboard__deck-container" aria-label="Progreso del mazo de cartas">
-            <div className="gameboard__deck-slots" id="deck-slots-container">
-              {Array.from({ length: totalQuestions }).map((_, idx) => {
-                const status = deckHistory[idx];
-                let slotClass = 'deck-slot';
-                if (idx === currentZeroIdx && !status) {
-                  slotClass += ' deck-slot--current';
-                } else if (status === 'correct') {
-                  slotClass += ' deck-slot--correct';
-                } else if (status === 'wrong') {
-                  slotClass += ' deck-slot--wrong';
-                } else if (status === 'unanswered') {
-                  slotClass += ' deck-slot--unanswered';
-                }
-                return (
-                  <span key={idx} className={slotClass}>
-                    {idx + 1}
-                  </span>
-                );
-              })}
-            </div>
-            <span className="gameboard__deck-label">
-              Quedan <strong id="deck-remaining-count">{remainingCards}</strong> cartas
-            </span>
-          </div>
-          <div className={`gameboard__card-flipper ${cardAnimClass}`} id="game-card-flipper">
-            <header className="gameboard__question-header">
-              <span className="gameboard__category" id="game-category">
-                {categoryText}
-              </span>
-              <span
-                className="gameboard__state-badge gameboard__state-badge--open"
-                id="game-question-state"
-              >
-                {isQuestionClosed ? 'Pregunta Cerrada' : 'Pregunta Abierta'}
-              </span>
-            </header>
-            <h2 id="gameboard-question-text" className="gameboard__question">
-              {questionText}
-            </h2>
-            <div
-              className="gameboard__options"
-              role="group"
-              aria-label="Opciones de respuesta"
-              id="game-options-list"
-            >
-              {optionsList.map((optText, index) => {
-                let btnClass = 'gameboard__option';
-                if (correctOptionIndex !== null && index === correctOptionIndex) {
-                  btnClass += ' gameboard__option--correct';
-                } else if (
-                  selectedOption === index &&
-                  answerResult &&
-                  !answerResult.correcta
-                ) {
-                  btnClass += ' gameboard__option--wrong';
-                } else if (optionsDisabled) {
-                  btnClass += ' gameboard__option--disabled';
-                }
-                return (
-                  <button
-                    key={index}
-                    type="button"
-                    className={btnClass}
-                    data-option-index={index}
-                    disabled={optionsDisabled}
-                    onClick={() => handleSelectOption(index)}
-                  >
-                    <span className="gameboard__option-prefix">
-                      {OPTION_LETTERS[index] || index + 1}
-                    </span>
-                    <span className="gameboard__option-text">{optText}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {showFeedbackPanel && (
-              <footer className="gameboard__feedback" id="game-feedback" aria-live="polite">
-                <div className="gameboard__feedback-info">
-                  {answerResult ? (
-                    <p className="gameboard__feedback-text">
-                      {answerResult.correcta ? (
-                        <>
-                          ¡Respuesta correcta! Sumaste{' '}
-                          <strong className="gameboard__points-earned">
-                            +{answerResult.puntosGanados ?? 10} puntos
-                          </strong>
-                          .
-                        </>
-                      ) : (
-                        <>
-                          Respuesta incorrecta.{' '}
-                          {typeof correctOptionIndex === 'number' &&
-                            optionsList[correctOptionIndex] && (
-                              <>
-                                La correcta era:{' '}
-                                <strong>{optionsList[correctOptionIndex]}</strong>
-                              </>
-                            )}
-                        </>
-                      )}
-                    </p>
-                  ) : isQuestionClosed ? (
-                    <p className="gameboard__feedback-text">
-                      Tiempo agotado / Pregunta cerrada.{' '}
-                      {typeof correctOptionIndex === 'number' &&
-                        optionsList[correctOptionIndex] && (
-                          <>
-                            Respuesta correcta:{' '}
-                            <strong>{optionsList[correctOptionIndex]}</strong>
-                          </>
-                        )}
-                    </p>
-                  ) : isMyTurn ? (
-                    <p className="gameboard__feedback-text">
-                      Es tu turno, responde la pregunta.
-                    </p>
-                  ) : (
-                    <p className="gameboard__feedback-text">
-                      Es el turno de{' '}
-                      <strong>{turnPlayerObj?.nombre || 'otro jugador'}</strong>. Espera a
-                      que responda...
-                    </p>
-                  )}
-                  <p className="gameboard__auto-advance-note">
-                    {isIndividual
-                      ? 'Presiona siguiente para robar la próxima carta...'
-                      : isQuestionClosed
-                      ? 'Avanzando automáticamente en 5 segundos (el anfitrión puede adelantar)...'
-                      : 'Esperando a los demás jugadores...'}
-                  </p>
-                </div>
-                {showTurnHostControls && (
-                  <div className="gameboard__feedback-actions">
-                    <button
-                      type="button"
-                      id="btn-skip-turn"
-                      className="gameboard__button gameboard__button--skip"
-                      onClick={handleSkipTurn}
-                      disabled={isSkipping || isLeaving || !canSkipTurn}
-                      title="Cerrar la pregunta sin respuesta y pasar al siguiente turno"
-                    >
-                      {isSkipping ? 'Saltando...' : 'Saltar turno ⏭'}
-                    </button>
-                    <button
-                      type="button"
-                      id="btn-next-question"
-                      className="gameboard__button gameboard__button--next"
-                      onClick={handleNextQuestion}
-                      disabled={advancing || !canAdvanceManually}
-                    >
-                      {advancing
-                        ? 'Cargando...'
-                        : displayNumber >= totalQuestions
-                        ? 'Ver Resultados Finales →'
-                        : 'Siguiente Pregunta →'}
-                    </button>
-                  </div>
-                )}
-                {!showTurnHostControls && canAdvanceManually && (
-                  <button
-                    type="button"
-                    id="btn-next-question"
-                    className="gameboard__button gameboard__button--next"
-                    onClick={handleNextQuestion}
-                    disabled={advancing}
-                  >
-                    {advancing
-                      ? 'Cargando...'
-                      : displayNumber >= totalQuestions
-                      ? 'Ver Resultados Finales →'
-                      : 'Siguiente Pregunta →'}
-                  </button>
-                )}
-              </footer>
-            )}
-          </div>
+          <DeckProgress
+            totalQuestions={totalQuestions}
+            deckHistory={deckHistory}
+            currentZeroIdx={currentZeroIdx}
+            remainingCards={remainingCards}
+          />
+          <QuestionCard
+            cardAnimClass={cardAnimClass}
+            categoryText={categoryText}
+            questionText={questionText}
+            isQuestionClosed={isQuestionClosed}
+            optionsList={optionsList}
+            correctOptionIndex={correctOptionIndex}
+            selectedOption={selectedOption}
+            answerResult={answerResult}
+            optionsDisabled={optionsDisabled}
+            handleSelectOption={handleSelectOption}
+            showFeedbackPanel={showFeedbackPanel}
+            isMyTurn={isMyTurn}
+            turnPlayerObj={turnPlayerObj}
+            isIndividual={isIndividual}
+            showTurnHostControls={showTurnHostControls}
+            handleSkipTurn={handleSkipTurn}
+            isSkipping={isSkipping}
+            isLeaving={isLeaving}
+            canSkipTurn={canSkipTurn}
+            handleNextQuestion={handleNextQuestion}
+            advancing={advancing}
+            canAdvanceManually={canAdvanceManually}
+            displayNumber={displayNumber}
+            totalQuestions={totalQuestions}
+          />
         </article>
-        <aside className="gameboard__sidebar" aria-label="Marcador en tiempo real">
-          <h3 className="gameboard__sidebar-title">Puntuaciones en Vivo</h3>
-          <ul className="gameboard__scoreboard" id="game-live-scoreboard">
-            {(partida.jugadores || []).map((jugador) => {
-              const yaRespondio = answeredInCurrentQ.includes(jugador.id);
-              // Un jugador que salió o fue expulsado queda inactivo pero conserva sus puntos
-              const haSalido = jugador.activo === false;
-              const canKick =
-                !isIndividual && isHost && !haSalido && jugador.id !== session.jugadorId;
-              return (
-                <li
-                  key={jugador.id}
-                  className={`gameboard__score-item ${
-                    yaRespondio ? 'gameboard__score-item--answered' : ''
-                  } ${haSalido ? 'gameboard__score-item--left' : ''}`}
-                >
-                  <span className="gameboard__score-name">
-                    {jugador.nombre} {jugador.id === session.jugadorId ? '(Tú)' : ''}
-                    {haSalido ? ' (Salió)' : ''}
-                  </span>
-                  <span
-                    className="gameboard__score-status"
-                    title={haSalido ? 'Salió de la partida' : yaRespondio ? 'Ya respondió' : 'Pensando...'}
-                  >
-                    {haSalido ? '🚪' : yaRespondio ? '✔️' : '💭'}
-                  </span>
-                  <strong className="gameboard__score-points">
-                    {jugador.puntos ?? 0} pts
-                  </strong>
-                  {canKick && (
-                    <button
-                      type="button"
-                      className="gameboard__kick-button"
-                      onClick={() => handleKickClick(jugador)}
-                      disabled={kickingId !== null || isLeaving}
-                      title={`Expulsar a ${jugador.nombre}`}
-                      aria-label={`Expulsar a ${jugador.nombre}`}
-                    >
-                      ✕
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <button
-            type="button"
-            id="btn-leave-game"
-            className="gameboard__leave-button"
-            onClick={handleLeaveClick}
-            disabled={isLeaving}
-          >
-            {isLeaving ? 'Saliendo...' : isIndividual ? 'Abandonar partida' : 'Salir de la partida'}
-          </button>
-        </aside>
+        <Scoreboard
+          partida={partida}
+          session={session}
+          answeredInCurrentQ={answeredInCurrentQ}
+          isIndividual={isIndividual}
+          isHost={isHost}
+          kickingId={kickingId}
+          isLeaving={isLeaving}
+          handleKickClick={handleKickClick}
+          handleLeaveClick={handleLeaveClick}
+        />
       </div>
-
       <ConfirmDialog
         open={pendingAction !== null}
         title={dialogTitle}
