@@ -1,5 +1,6 @@
 // src/components/Menu.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { apiRequest } from '../config/api';
 import { crearPartida, unirsePartida } from '../services/partidaService';
 import '../styles/Menu.css';
 
@@ -15,6 +16,38 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
 
+  const [categories, setCategories] = useState([]);
+  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [difficulty, setDifficulty] = useState(''); // '' = cualquier dificultad
+
+
+  useEffect(() => {
+    apiRequest('/api/categorias')
+      .then((data) => {
+        const lista = Array.isArray(data) ? data : (data?.categorias || []);
+        // Extrae el texto si vienen como objetos, o lo deja igual si ya son strings
+        const normalizadas = lista.map((item) =>
+          typeof item === 'string' ? item : (item.nombre || item.name || item.categoria || String(item.id))
+        );
+        setCategories(normalizadas);
+      })
+      .catch((error) => console.error('Error al obtener categorías:', error));
+  }, []);
+
+  const toggleCategory = (category) => {
+    setSelectedCategories((prev) =>
+      prev.includes(category)
+        ? prev.filter((c) => c !== category)
+        : [...prev, category]
+    );
+  };
+
+  // Si no se elige nada, el campo no se envía (JSON.stringify omite undefined)
+  const filtrosPartida = {
+    categorias: selectedCategories.length ? selectedCategories : undefined,
+    dificultad: difficulty || undefined
+  };
+
   const handleCreateIndividual = async (e) => {
     e.preventDefault();
     const nombreJugador = playerName?.trim();
@@ -25,7 +58,9 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
       const sesion = await crearPartida({
         nombre: nombreJugador,
         tipo: 'INDIVIDUAL',
-        totalPreguntas: Number(totalQuestions)
+        totalPreguntas: Number(totalQuestions),
+        categorias: selectedCategories.length ? selectedCategories : undefined,
+        dificultad: difficulty || undefined
       });
       onSessionCreated(sesion, nombreJugador);
     } catch (error) {
@@ -47,7 +82,9 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
         tipo: 'MULTIJUGADOR',
         modalidad: modality,
         totalPreguntas: Number(totalQuestions),
-        segundosPorPregunta: Number(secondsPerQuestion)
+        segundosPorPregunta: Number(secondsPerQuestion),
+        categorias: selectedCategories.length ? selectedCategories : undefined,
+        dificultad: difficulty || undefined
       });
       onSessionCreated(sesion, nombreJugador);
     } catch (error) {
@@ -74,6 +111,60 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
     }
   };
 
+
+
+    const filtrosFields = (
+    <>
+      <div className="menu__field">
+        <span className="menu__label">Categorías</span>
+        <details>
+          <summary className="menu__select">
+            {selectedCategories.length
+              ? selectedCategories.join(', ')
+              : 'Todas las categorías'}
+          </summary>
+          <table style={{ width: '100%', maxHeight: '200px', overflowY: 'auto', display: 'block' }}>
+            <tbody style={{ display: 'table', width: '100%' }}>
+              {categories.map((category) => (
+                <tr key={category}>
+                  <td>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={selectedCategories.includes(category)}
+                        onChange={() => toggleCategory(category)}
+                      />{' '}
+                      {category}
+                    </label>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </div>
+
+      <div className="menu__field" role="radiogroup" aria-label="Dificultad">
+        <span className="menu__label">Dificultad</span>
+        {[
+          ['easy', 'Fácil'],
+          ['medium', 'Medio'],
+          ['hard', 'Difícil']
+        ].map(([value, text]) => (
+          <label key={value}>
+            <input
+              type="radio"
+              name="dificultad"
+              value={value}
+              checked={difficulty === value}
+              onChange={(e) => setDifficulty(e.target.value)}
+            />{' '}
+            {text}
+          </label>
+        ))}
+      </div>
+    </>
+  );
   // PASO 1: Elegir Modo (sin mostrar configuraciones todavía)
   if (!selectedMode) {
     return (
@@ -157,7 +248,7 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
                 required
               />
             </div>
-
+            {filtrosFields}
             <button
               type="submit"
               className="menu__button menu__button--primary"
@@ -219,7 +310,7 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
                 <option value="POR_TURNOS">Por Turnos (Rotación por jugador)</option>
               </select>
             </div>
-
+            {filtrosFields}
             <div className="menu__field">
               <label htmlFor="match-questions" className="menu__label">{/* vincula un <label> con su <input> o <select> para mejorar la accesibilidad y permitir hacer clic en el texto para enfocar el campo. */}
                 Total de Preguntas (1 - 50)
