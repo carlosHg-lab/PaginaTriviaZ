@@ -1,5 +1,4 @@
 // src/components/GameBoardParts/GameHud.jsx
-import React from 'react';
 
 // Componente presentacional: barra superior (pregunta N/total, turno, temporizador) y barra de tiempo
 export default function GameHud({

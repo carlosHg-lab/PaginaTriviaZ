@@ -1,5 +1,4 @@
 // src/components/GameBoardParts/FeedbackPanel.jsx
-import React from 'react';
 
 // Componente presentacional: panel de retroalimentación y botones de avance
 export default function FeedbackPanel({

@@ -15,7 +15,7 @@ export default defineConfig({
         headers: {
           'bypass-tunnel-reminder': 'true'
         }  */
-        target: 'https://thaw-retool-anywhere.ngrok-free.dev',
+        target: 'https://sandbar-finer-litter.ngrok-free.dev',
         changeOrigin: true,
         secure: false,
         headers: {

@@ -1,5 +1,5 @@
 // src/components/History.jsx
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { obtenerHistorial } from '../services/resultadoService';
 
 import '../styles/History.css';
@@ -31,7 +31,9 @@ export default function History({ onError }) {
   }, []);
 
   useEffect(() => {
-    loadHistory();
+    // Se difiere para no actualizar estado de forma síncrona dentro del efecto
+    const timer = setTimeout(loadHistory, 0);
+    return () => clearTimeout(timer);
   }, [loadHistory]);
 
   return (

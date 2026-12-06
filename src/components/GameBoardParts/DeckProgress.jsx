@@ -1,5 +1,4 @@
 // src/components/GameBoardParts/DeckProgress.jsx
-import React from 'react';
 
 // Componente presentacional: progreso del mazo de cartas
 export default function DeckProgress({

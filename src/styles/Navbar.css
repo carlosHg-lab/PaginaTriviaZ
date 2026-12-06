@@ -103,10 +103,6 @@ body.dark-theme .logo-variant--dark {
   font-weight: 700;
 }
 
-.navbar__link--admin {
-  border: 1px dashed var(--border-strong);
-}
-
 @media (max-width: 1024px) {
   .navbar {
     padding: 0.75rem 1.25rem;

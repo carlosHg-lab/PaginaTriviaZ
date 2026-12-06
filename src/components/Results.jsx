@@ -1,12 +1,12 @@
 // src/components/Results.jsx
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { obtenerResultadosPartida } from '../services/partidaService';
 
 import '../styles/Results.css';
 
 export default function Results({ partida, session, onBackToMenu, onError }) {
   const [resultados, setResultados] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(partida?.id));
 
   const onErrorRef = useRef(onError);
   useEffect(() => {
@@ -15,7 +15,6 @@ export default function Results({ partida, session, onBackToMenu, onError }) {
 
   useEffect(() => {
     if (!partida?.id) {
-      setLoading(false);
       return;
     }
 

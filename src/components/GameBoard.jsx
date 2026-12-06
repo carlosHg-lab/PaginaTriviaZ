@@ -1,6 +1,6 @@
 // src/components/GameBoard.jsx
 import "../styles/GameBoard.css";
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { escucharPartida } from '../services/eventService';
 import {
   obtenerPartida,
@@ -27,11 +27,13 @@ export default function GameBoard({
   onError,
   onKicked,
   onLeaveMatch,
-  uiCache // [FIX 2] nueva prop: ref guardado en App para conservar el estado visual
+  uiCache, // [FIX 2] ref guardado en App para conservar el estado visual
+  onSaveUiCache
 }) {
   // [FIX 2] Recupera lo que el jugador ya había hecho en esta pregunta si GameBoard se desmontó
-  // (por ejemplo, al ir a Historial o Admin y volver). Solo se reutiliza si es la misma pregunta.
-  const cachedUi = uiCache?.current?.[partida?.id] ?? null;
+  // (por ejemplo, al ir a Historial y volver). Solo se reutiliza si es la misma pregunta.
+  const partidaId = partida?.id;
+  const cachedUi = uiCache?.current?.[partidaId] ?? null;
   const initialQNum =
     typeof partida?.preguntaActual === 'number' && partida.preguntaActual >= 1
       ? partida.preguntaActual
@@ -60,19 +62,26 @@ export default function GameBoard({
   const onErrorRef = useRef(onError);
   const onKickedRef = useRef(onKicked);
   const onLeaveMatchRef = useRef(onLeaveMatch);
+  const onSaveUiCacheRef = useRef(onSaveUiCache);
   useEffect(() => {
     onUpdatePartidaRef.current = onUpdatePartida;
     onFinishMatchRef.current = onFinishMatch;
     onErrorRef.current = onError;
     onKickedRef.current = onKicked;
     onLeaveMatchRef.current = onLeaveMatch;
-  }, [onUpdatePartida, onFinishMatch, onError, onKicked, onLeaveMatch]);
+    onSaveUiCacheRef.current = onSaveUiCache;
+  }, [onUpdatePartida, onFinishMatch, onError, onKicked, onLeaveMatch, onSaveUiCache]);
 
   // Datos estables de la sesión y bandera para ignorar eventos mientras el jugador sale por su cuenta
   const jugadorIdRef = useRef(session?.jugadorId);
   const isLeavingRef = useRef(false);
   
   const lastQuestionNumRef = useRef(null);
+  // Número inicial en un ref para no reconectar SSE cada vez que cambia la pregunta
+  const initialQuestionNumRef = useRef(initialQNum);
+  useEffect(() => {
+    initialQuestionNumRef.current = initialQNum;
+  }, [initialQNum]);
   // [FIX 6] Valor de respaldo para reiniciar el contador (en ref para no recrear fetchCurrentQuestion)
   const segundosPorPreguntaRef = useRef(partida?.segundosPorPregunta ?? 20);
   useEffect(() => {
@@ -93,19 +102,19 @@ export default function GameBoard({
   const remainingCards = Math.max(totalQuestions - displayNumber, 0);
   const fetchCurrentQuestion = useCallback(
     async (qNum) => {
-      if (!partida?.id) return;
+      if (!partidaId) return;
       // [FIX 5] Marcar la pregunta como "en carga" ANTES del await, guardando el valor previo
       const prevNum = lastQuestionNumRef.current;
       lastQuestionNumRef.current = qNum;
       try {
         setCardAnimClass('gameboard__card-flipper--exit');
-        const data = await obtenerPreguntaActual(partida.id);
+        const data = await obtenerPreguntaActual(partidaId);
         // [FIX 5] Si mientras esperábamos se pidió otra pregunta, esta respuesta ya es vieja: se descarta
         if (lastQuestionNumRef.current !== qNum) return;
         const qObj = data?.pregunta ? { ...data.pregunta, ...data } : data;
         setQuestionData(qObj);
         // [FIX 2] Solo se limpia la respuesta si NO es la misma pregunta que quedó guardada
-        const cached = uiCache?.current?.[partida.id];
+        const cached = uiCache?.current?.[partidaId];
         if (cached?.questionNum !== qNum) {
           setSelectedOption(null);
           setAnswerResult(null);
@@ -128,7 +137,7 @@ export default function GameBoard({
         if (onErrorRef.current) onErrorRef.current(error);
       }
     },
-    [partida?.id, uiCache] // [FIX 2] uiCache es un ref estable, no provoca reconexiones
+    [partidaId, uiCache] // [FIX 2] uiCache es un ref estable, no provoca reconexiones
   );
   const applyPartidaState = useCallback(
     (nuevoEstado) => {
@@ -175,36 +184,40 @@ export default function GameBoard({
   );
   // Carga inicial de pregunta + SSE solo en MULTIJUGADOR
   useEffect(() => {
-    if (!partida?.id) return;
+    if (!partidaId) return;
     let active = true;
-    const initialNum =
-      typeof partida.preguntaActual === 'number' && partida.preguntaActual >= 1
-        ? partida.preguntaActual
-        : 1;
-    fetchCurrentQuestion(initialNum);
+    // Se difiere la carga para no actualizar estado de forma síncrona dentro del efecto
+    const initialQuestionTimer = setTimeout(() => {
+      if (active && lastQuestionNumRef.current === null) {
+        fetchCurrentQuestion(initialQuestionNumRef.current);
+      }
+    }, 0);
     if (isIndividual) {
       return () => {
         active = false;
+        clearTimeout(initialQuestionTimer);
       };
     }
-    const sse = escucharPartida(partida.id, (estadoSSE) => {
+    const sse = escucharPartida(partidaId, (estadoSSE) => {
       if (active) applyPartidaState(estadoSSE);
     });
     const syncInterval = setInterval(async () => {
       try {
-        const estadoActual = await obtenerPartida(partida.id);
+        const estadoActual = await obtenerPartida(partidaId);
         if (active && estadoActual && estadoActual.version !== lastVersionRef.current) {
           applyPartidaState(estadoActual);
         }
       } catch {
+        // Ignorar errores transitorios del respaldo por polling
       }
     }, 2000);
     return () => {
       active = false;
+      clearTimeout(initialQuestionTimer);
       sse.close();
       clearInterval(syncInterval);
     };
-  }, [partida?.id, isIndividual, fetchCurrentQuestion, applyPartidaState]);
+  }, [partidaId, isIndividual, fetchCurrentQuestion, applyPartidaState]);
   // Temporizador visual en el navegador (solo en multijugador)
   useEffect(() => {
     if (isIndividual || partida?.preguntaCerrada || partida?.estado === 'FINALIZADA') {
@@ -227,14 +240,14 @@ export default function GameBoard({
   }, [isIndividual, partida?.preguntaCerrada, secondsLeft]);
   // [FIX 2] Guarda en App el estado visual de la partida para recuperarlo si GameBoard se vuelve a montar
   useEffect(() => {
-    if (!uiCache || !partida?.id) return;
-    uiCache.current[partida.id] = {
+    if (!partidaId || !onSaveUiCacheRef.current) return;
+    onSaveUiCacheRef.current(partidaId, {
       questionNum: shownQNum,
       selectedOption,
       answerResult,
       deckHistory
-    };
-  }, [uiCache, partida?.id, shownQNum, selectedOption, answerResult, deckHistory]);
+    });
+  }, [partidaId, shownQNum, selectedOption, answerResult, deckHistory]);
   if (!partida || !session) return null;
   const alreadyAnswered =
     selectedOption !== null || answeredInCurrentQ.includes(session.jugadorId);

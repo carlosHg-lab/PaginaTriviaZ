@@ -1,5 +1,4 @@
 // src/components/GameBoardParts/Scoreboard.jsx
-import React from 'react';
 
 // Componente presentacional: marcador en vivo y botón de salir
 export default function Scoreboard({

@@ -10,9 +10,9 @@ import Lobby from './components/Lobby';
 import GameBoard from './components/GameBoard';
 import Results from './components/Results';
 import History from './components/History';
-import AdminPanel from './components/AdminPanel';
-import { obtenerPartida } from './services/partidaService'; // [FIX 2]
+import { obtenerPartida, salirPartida } from './services/partidaService'; // [FIX 2]
 import { jugadorSigueEnPartida } from './services/partidaUtils';
+import useInactividad from './hooks/useInactividad';
 export default function App() {
   const [playerName, setPlayerName] = useState(
     () => localStorage.getItem('trivia-player-name') || ''
@@ -24,11 +24,11 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [partida, setPartida] = useState(null);
   // [FIX 2] Guarda el estado visual del tablero (respuesta elegida, colores del mazo) por partida,
-  // para que no se pierda al ir a Historial/Admin y volver. No provoca renders.
+  // para que no se pierda al ir a Historial y volver. No provoca renders.
   const gameUiCacheRef = useRef({});
-  const [adminKey, setAdminKey] = useState(
-    () => sessionStorage.getItem('trivia-admin-key') || ''
-  );
+  const saveGameUiCache = useCallback((partidaId, datos) => {
+    gameUiCacheRef.current[partidaId] = datos;
+  }, []);
   const [apiError, setApiError] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(
     () => localStorage.getItem('trivia-theme') === 'dark'
@@ -92,13 +92,13 @@ export default function App() {
       setCurrentView('lobby');
     }
   };
-  const handleResetMatch = () => {
+  const handleResetMatch = useCallback(() => {
     clearError();
     setSession(null);
     setPartida(null);
     gameUiCacheRef.current = {}; // [FIX 2] limpiar el estado visual guardado al terminar/salir
     setCurrentView('menu');
-  };
+  }, [clearError]);
 
   // El anfitrión expulsó al jugador: se limpia la partida y se muestra un aviso
   // (el aviso va después del reset porque handleResetMatch llama a clearError)
@@ -106,8 +106,29 @@ export default function App() {
     handleResetMatch();
     showNotice('El anfitrión te expulsó de la partida.');
   };
+
+  // Inactividad: la pestaña oculta demasiado tiempo o sin interacción expulsa al jugador
+  const handleInactiveLeave = async () => {
+    if (!session?.token || !session?.partidaId) return;
+    if (currentView !== 'lobby' && currentView !== 'gameboard') return;
+    if (partida?.estado === 'FINALIZADA') return;
+    try {
+      await salirPartida(session.partidaId, session.token);
+    } catch {
+      // Si el servidor ya no reconoce la sesión, igual se limpia el estado local
+    }
+    handleResetMatch();
+    showNotice('Saliste de la partida por inactividad.');
+  };
+
+  const inactividadActiva =
+    Boolean(session?.token) &&
+    (currentView === 'lobby' || currentView === 'gameboard') &&
+    partida?.estado !== 'FINALIZADA';
+
+  useInactividad(handleInactiveLeave, { activo: inactividadActiva });
   // [FIX 2] Ahora es async: antes de decidir a qué vista ir, consulta el estado real de la partida
-  // (mientras estabas en Historial/Admin no había SSE ni polling y `partida` pudo quedar vieja)
+  // (mientras estabas en Historial no había SSE ni polling y `partida` pudo quedar vieja)
   const handleGoToSalas = async () => {
     clearError();
     if (partida && session) {
@@ -121,7 +142,7 @@ export default function App() {
       } catch {
         // Si la consulta falla, se usa el último estado local como antes
       }
-      // Si mientras estabas en Historial/Admin te expulsaron, ya no formas parte de la partida
+      // Si mientras estabas en Historial te expulsaron, ya no formas parte de la partida
       if (!jugadorSigueEnPartida(estadoActual, session.jugadorId)) {
         handleKicked();
         return;
@@ -191,20 +212,6 @@ export default function App() {
                     }}
                   >
                     Historial Global
-                  </button>
-                </li>
-                <li className="navbar__item"> {/* Panel de administrador (para crear preguntas) */}
-                  <button
-                    type="button"
-                    className={`navbar__link navbar__link--admin ${
-                      currentView === 'admin' ? 'navbar__link--active' : ''
-                    }`}
-                    onClick={() => {
-                      clearError();
-                      setCurrentView('admin');
-                    }}
-                  >
-                    Panel Admin
                   </button>
                 </li>
               </>
@@ -289,6 +296,7 @@ export default function App() {
                 onKicked={handleKicked}
                 onLeaveMatch={handleResetMatch}
                 uiCache={gameUiCacheRef} // [FIX 2] nueva prop
+                onSaveUiCache={saveGameUiCache}
               />
             )}
             {/* Muestra el componente Results una vez la partida terminada */}
@@ -302,18 +310,6 @@ export default function App() {
             )}
             {/* Muestra el componente historial / TO DO */}
             {currentView === 'history' && <History onError={showError} />}
-            {/* Muestra el componente admin en panel admin */}
-            {currentView === 'admin' && (
-              <AdminPanel
-                adminKey={adminKey}
-                onAdminKeyChange={(key) => {
-                  setAdminKey(key);
-                  sessionStorage.setItem('trivia-admin-key', key);
-                }}
-                onError={showError}
-                onClearError={clearError}
-              />
-            )}
           </>
         )}
       </main>

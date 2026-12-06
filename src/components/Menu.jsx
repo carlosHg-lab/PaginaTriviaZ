@@ -1,5 +1,5 @@
 // src/components/Menu.jsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { apiRequest } from '../config/api';
 import { crearPartida, unirsePartida } from '../services/partidaService';
 import '../styles/Menu.css';
@@ -40,12 +40,6 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
         ? prev.filter((c) => c !== category)
         : [...prev, category]
     );
-  };
-
-  // Si no se elige nada, el campo no se envía (JSON.stringify omite undefined)
-  const filtrosPartida = {
-    categorias: selectedCategories.length ? selectedCategories : undefined,
-    dificultad: difficulty || undefined
   };
 
   const handleCreateIndividual = async (e) => {

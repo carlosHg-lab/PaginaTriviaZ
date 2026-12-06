@@ -57,8 +57,7 @@ ul {
 .gameboard--hidden,
 .results--hidden,
 .practice--hidden,
-.history--hidden,
-.admin--hidden {
+.history--hidden {
   display: none !important;
 }
 

@@ -1,5 +1,5 @@
 // src/components/ConfirmDialog.jsx
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import '../styles/ConfirmDialog.css';
 
 // Diálogo de confirmación reutilizable (presentacional: no contiene lógica de negocio)

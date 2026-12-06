@@ -1,5 +1,4 @@
 // src/components/GameBoardParts/OptionsList.jsx
-import React from 'react';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 

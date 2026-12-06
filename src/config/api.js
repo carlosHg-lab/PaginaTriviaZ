@@ -8,7 +8,7 @@ const EventSourceImpl =
     globalThis.EventSource;
 
 // URL CENTRAL DEL BACKEND
-export const BASE_URL = "https://thaw-retool-anywhere.ngrok-free.dev";
+export const BASE_URL = "https://sandbar-finer-litter.ngrok-free.dev";
 
 // En desarrollo pasa por el proxy de Vite para evitar bloqueos CORS
 const API_ORIGIN = import.meta.env.DEV ? window.location.origin : BASE_URL;
@@ -19,8 +19,7 @@ export const apiRequest = async (
     {
         method = "GET",
         body = null,
-        jugadorToken = null,
-        adminKey = null
+        jugadorToken = null
     } = {}
 ) => {
     const url = new URL(endpoint, API_ORIGIN).toString();
@@ -38,10 +37,6 @@ export const apiRequest = async (
 
     if (jugadorToken) {
         headers["X-Jugador-Token"] = jugadorToken;
-    }
-
-    if (adminKey) {
-        headers["X-Admin-Key"] = adminKey;
     }
 
     const respuesta = await fetch(url, {

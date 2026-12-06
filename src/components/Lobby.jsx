@@ -1,5 +1,5 @@
 // src/components/Lobby.jsx
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { escucharPartida } from '../services/eventService';
 import {
   iniciarPartida,

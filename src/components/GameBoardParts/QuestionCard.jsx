@@ -1,5 +1,4 @@
 // src/components/GameBoardParts/QuestionCard.jsx
-import React from 'react';
 import OptionsList from './OptionsList';
 import FeedbackPanel from './FeedbackPanel';
 
