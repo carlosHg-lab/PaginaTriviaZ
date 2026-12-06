@@ -113,58 +113,64 @@ export default function Menu({ playerName, onSessionCreated, onError }) {
 
 
 
-    const filtrosFields = (
-    <>
-      <div className="menu__field">
-        <span className="menu__label">Categorías</span>
-        <details>
-          <summary className="menu__select">
-            {selectedCategories.length
-              ? selectedCategories.join(', ')
-              : 'Todas las categorías'}
-          </summary>
-          <table style={{ width: '100%', maxHeight: '200px', overflowY: 'auto', display: 'block' }}>
-            <tbody style={{ display: 'table', width: '100%' }}>
+const filtrosFields = (
+  <>
+    <div className="menu__field">
+      <span className="menu__label">Categorías</span>
+      <details className="menu__categories-dropdown">
+        <summary className="menu__select menu__categories-summary">
+          {selectedCategories.length
+            ? selectedCategories.join(', ')
+            : 'Todas las categorías'}
+        </summary>
+        <div className="menu__categories-panel">
+          <table className="menu__categories-table">
+            <tbody>
               {categories.map((category) => (
-                <tr key={category}>
-                  <td>
-                    <label>
+                <tr key={category} className="menu__categories-row">
+                  <td className="menu__categories-cell">
+                    <label className="menu__checkbox-label">
                       <input
                         type="checkbox"
+                        className="menu__checkbox"
                         checked={selectedCategories.includes(category)}
                         onChange={() => toggleCategory(category)}
-                      />{' '}
-                      {category}
+                      />
+                      <span>{category}</span>
                     </label>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </details>
-      </div>
+        </div>
+      </details>
+    </div>
 
-      <div className="menu__field" role="radiogroup" aria-label="Dificultad">
-        <span className="menu__label">Dificultad</span>
+    <div className="menu__field" role="radiogroup" aria-label="Dificultad">
+      <span className="menu__label">Dificultad</span>
+      <div className="menu__difficulty-group">
         {[
           ['easy', 'Fácil'],
           ['medium', 'Medio'],
           ['hard', 'Difícil']
         ].map(([value, text]) => (
-          <label key={value}>
+          <label key={value} className="menu__radio-label menu__difficulty-label">
             <input
               type="radio"
               name="dificultad"
               value={value}
+              className="menu__radio"
               checked={difficulty === value}
               onChange={(e) => setDifficulty(e.target.value)}
-            />{' '}
-            {text}
+            />
+            <span>{text}</span>
           </label>
         ))}
       </div>
-    </>
-  );
+    </div>
+  </>
+);
   // PASO 1: Elegir Modo (sin mostrar configuraciones todavía)
   if (!selectedMode) {
     return (
