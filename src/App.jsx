@@ -107,26 +107,39 @@ export default function App() {
     showNotice('El anfitrión te expulsó de la partida.');
   };
 
-  // Inactividad: la pestaña oculta demasiado tiempo o sin interacción expulsa al jugador
+  // Cierre de sesión total: borra la identidad y obliga a registrarse de nuevo
+  const handleFullLogout = useCallback(() => {
+    clearError();
+    setSession(null);
+    setPartida(null);
+    gameUiCacheRef.current = {};
+    setCurrentView('menu');
+    setIsLoggedIn(false);
+    setPlayerName('');
+    localStorage.removeItem('trivia-player-name');
+  }, [clearError]);
+
+  // Inactividad: la pestaña oculta / ventana sin foco demasiado tiempo o sin
+  // interacción cierra la sesión completa y obliga a registrarse de nuevo.
   const handleInactiveLeave = async () => {
-    if (!session?.token || !session?.partidaId) return;
-    if (currentView !== 'lobby' && currentView !== 'gameboard') return;
-    if (partida?.estado === 'FINALIZADA') return;
-    try {
-      await salirPartida(session.partidaId, session.token);
-    } catch {
-      // Si el servidor ya no reconoce la sesión, igual se limpia el estado local
+    const enPartida =
+      Boolean(session?.token) &&
+      Boolean(session?.partidaId) &&
+      (currentView === 'lobby' || currentView === 'gameboard') &&
+      partida?.estado !== 'FINALIZADA';
+    if (enPartida) {
+      try {
+        await salirPartida(session.partidaId, session.token);
+      } catch {
+        // Si el servidor ya no reconoce la sesión, igual se cierra localmente
+      }
     }
-    handleResetMatch();
-    showNotice('Saliste de la partida por inactividad.');
+    handleFullLogout();
+    showNotice('Tu sesión se cerró por inactividad. Regístrate de nuevo para jugar.');
   };
 
-  const inactividadActiva =
-    Boolean(session?.token) &&
-    (currentView === 'lobby' || currentView === 'gameboard') &&
-    partida?.estado !== 'FINALIZADA';
-
-  useInactividad(handleInactiveLeave, { activo: inactividadActiva });
+  // La inactividad vigila toda la sesión, en cualquier pantalla
+  useInactividad(handleInactiveLeave, { activo: isLoggedIn });
   // [FIX 2] Ahora es async: antes de decidir a qué vista ir, consulta el estado real de la partida
   // (mientras estabas en Historial no había SSE ni polling y `partida` pudo quedar vieja)
   const handleGoToSalas = async () => {
