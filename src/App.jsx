@@ -13,6 +13,9 @@ import History from './components/History';
 import { obtenerPartida, salirPartida } from './services/partidaService'; // [FIX 2]
 import { jugadorSigueEnPartida } from './services/partidaUtils';
 import useInactividad from './hooks/useInactividad';
+import lightLogo from './assets/lightlogo.jpeg';
+import nightLogo from './assets/nightlogo.jpeg';
+
 export default function App() {
   const [playerName, setPlayerName] = useState(
     () => localStorage.getItem('trivia-player-name') || ''
@@ -174,12 +177,12 @@ export default function App() {
         <div className="navbar__brand"> {/* Contiene el Logo y tambien el nombre de la pagina */}
           <span className="navbar__logo" aria-hidden="true">{/* Oculta un elemento puramente decorativo del árbol de accesibilidad para que el lector de pantalla lo ignore */}
             <img
-              src="src/assets/lightlogo.jpeg"
+              src={lightLogo}
               alt="Trivia Z Logo"
               className="navbar__logo-img logo-variant--light"
             />{/* Imagen del logo modo claro */}
             <img
-              src="src/assets/nightlogo.jpeg"
+              src={nightLogo}
               alt="Trivia Z Logo"
               className="navbar__logo-img logo-variant--dark"
             />{/* Imagen del logo modo oscuro */}
