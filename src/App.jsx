@@ -317,6 +317,9 @@ export default function App() {
         <p className="footer__text">
           Trivia Z &bull; Conectado a <code className="footer__code">{BASE_URL}</code>
         </p>
+        <p className="footer__text">
+          Numero Contacto: 79688230
+        </p>
       </footer>
     </div>
   );
