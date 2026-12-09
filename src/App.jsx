@@ -232,7 +232,7 @@ export default function App() {
                 </li>
               </>
             )}
-            <li className="navbar__item"> {/* Boton para cambiar entre modo oscuro a modo claro */}
+            <li className="navbar__item navbar__item--theme"> {/* Boton para cambiar entre modo oscuro a modo claro */}
               <button
                 type="button"
                 id="btn-theme-toggle"

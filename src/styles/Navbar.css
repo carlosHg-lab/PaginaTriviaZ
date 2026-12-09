@@ -142,6 +142,12 @@ body.dark-theme .logo-variant--dark {
     gap: 0.45rem;
   }
 
+  /* El boton de tema siempre en la columna derecha, aunque sea el unico item */
+  .navbar__item--theme {
+    grid-column: -2 / -1;
+    justify-self: end;
+  }
+
   .navbar__link {
     display: block;
     width: 100%;
